@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ensaio SPT: sondagem interativa</title>
+<meta name="claude:search" content="Simulador interativo do ensaio SPT (Standard Penetration Test). Escolhe-se uma profundidade num perfil de solo fictício, vê-se o pilão cravar o amostrador, observa-se a amostra e preenche-se um boletim com N, N60 e nega. Em português.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9ede8;--card:#fbfcfa;--ink:#17263a;--mute:#53647a;--line:#b8c2bb;--y:#f2b705;--water:#2374ab;--sel:#fff0b8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111a24;--card:#19242f;--ink:#e7edf2;--mute:#9bacbd;--line:#35475a;--water:#5fb0e3;--sel:#4a3f10}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111a24;--card:#19242f;--ink:#e7edf2;--mute:#9bacbd;--line:#35475a;--water:#5fb0e3;--sel:#4a3f10}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:20px 14px 40px}
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.1;margin:0 0 10px}
+h1{font-size:clamp(2rem,6vw,3rem)} h2{font-size:1.45rem}
+p{margin:0 0 10px;max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;margin:18px 0 16px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:16px;min-width:0}
+svg{display:block;width:100%;height:auto}
+svg text{font:13px Barlow,system-ui,sans-serif;fill:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+button,select,input{font:inherit;color:var(--ink)}
+button,select{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:8px 12px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--ink);color:var(--card)}
+#go{background:var(--y);color:#17263a;font-weight:600;border-color:var(--y)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.cnt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.cnt div{border-top:4px solid var(--line);padding-top:6px;font-size:.9rem}
+.cnt div.on{border-color:var(--y)}
+.cnt b{display:block;font:700 2.2rem/1 "Barlow Condensed",sans-serif}
+.res{font:700 2rem/1.2 "Barlow Condensed",sans-serif}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+tr.hit td{background:var(--sel)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.two .card{margin:0}
+ul,ol{padding-left:1.2em;margin:0}
+a{color:var(--water);overflow-wrap:anywhere}
+.m{color:var(--mute);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Ensaio SPT: uma sondagem, quatro profundidades</h1>
+<p>O SPT (<i>Standard Penetration Test</i>) mede quantas pancadas são precisas para cravar um amostrador normalizado no fundo de um furo. Escolha uma profundidade, faça o ensaio e preencha o boletim. O perfil de solo é fictício e serve apenas para aprender.</p>
+
+<div class="grid">
+<div class="card">
+<h2>Perfil e equipamento</h2>
+<svg id="sv" viewBox="0 0 340 520" role="img" aria-label="Furo de sondagem com pilão, varas e amostrador num perfil de quatro camadas"></svg>
+<p class="m">Esquema fora de escala.</p>
+</div>
+
+<div>
+<div class="card">
+<h2>Ensaio</h2>
+<div class="ctl" id="depths" role="group" aria-label="Profundidade"></div>
+<div class="ctl">
+<button id="go" type="button">Iniciar ensaio</button>
+<button id="rs" type="button">Repetir</button>
+<label>Velocidade <select id="sp"><option value="1">1×</option><option value="3" selected>3×</option><option value="10">10×</option></select></label>
+</div>
+<p id="st" aria-live="polite"></p>
+<div class="cnt">
+<div id="d0"><b id="c0">0</b>0 a 15 cm<br><span class="m">assentamento</span></div>
+<div id="d1"><b id="c1">0</b>15 a 30 cm<br><span class="m">conta para N</span></div>
+<div id="d2"><b id="c2">0</b>30 a 45 cm<br><span class="m">conta para N</span></div>
+</div>
+<div class="res" id="res">N = ?</div>
+<p id="why" class="m"></p>
+</div>
+
+<div class="card">
+<h2>Amostra recolhida</h2>
+<svg id="am" viewBox="0 0 340 62" role="img" aria-label="Amostrador aberto"></svg>
+<p id="amt"></p>
+</div>
+
+<div class="card">
+<h2>Correção de energia (N60)</h2>
+<label>Energia transmitida pelo equipamento: <b id="erv">60%</b><br><input id="er" type="range" min="45" max="90" value="60" style="width:100%"></label>
+<p>N60 = N × ER / 60. Assim comparam-se ensaios feitos com equipamentos diferentes.</p>
+</div>
+</div>
+</div>
+
+<div class="card">
+<h2>Boletim de sondagem</h2>
+<div class="scroll"><table><thead><tr><th>Prof. (m)</th><th>Solo</th><th>Pancadas por intervalo</th><th>N</th><th>N60</th><th>Classificação</th></tr></thead><tbody id="log"></tbody></table></div>
+</div>
+
+<div class="card">
+<h2>Interpretar o valor de N</h2>
+<div class="two">
+<div class="scroll"><table><thead><tr><th>Areias: N</th><th>Compacidade</th></tr></thead><tbody id="ta"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Argilas: N</th><th>Consistência</th></tr></thead><tbody id="tc"></tbody></table></div>
+</div>
+<p class="m">Classes da norma brasileira NBR 6484, segundo Diamond Drill. Outras normas e autores usam limites diferentes.</p>
+</div>
+
+<div class="two">
+<div class="card">
+<h2>Norma e procedimento</h2>
+<p>Referência: ISO 22476-3. Pilão de 63,5 kg, queda de 76 cm, três intervalos de 15 cm.</p>
+<ol><li>Executar e limpar o furo.</li><li>Descer o amostrador com as varas até ao fundo.</li><li>Contar as pancadas em cada intervalo.</li><li>N é a soma dos dois últimos intervalos.</li><li>Prática portuguesa: se às 60 pancadas os últimos 30 cm não estiverem cravados, termina-se (nega) e mede-se a penetração.</li><li>Abrir o amostrador e descrever a amostra.</li></ol>
+</div>
+<div class="card">
+<h2>Nível freático e limitações</h2>
+<ul><li>O nível freático mede-se durante e após a sondagem (aqui, 2,5 m).</li><li>Abaixo dele, o nível de água no furo deve ser mantido, para não descomprimir o solo do fundo.</li><li>A amostra é amolgada: não serve para ensaios que exijam a estrutura original.</li><li>O resultado depende da energia, do alinhamento das varas e da limpeza do furo.</li><li>O ensaio é pontual: não dá um perfil contínuo.</li></ul>
+</div>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Fontes</h2>
+<ul>
+<li>Sinergeo (Oliveira, 2021): <a href="https://sinergeo.pt/spt-standard-penetration-test/">sinergeo.pt/spt-standard-penetration-test</a></li>
+<li>Diamond Drill (s.d.): <a href="https://www.diamonddrillgeo.com/post/o-que-e-spt-standard-penetration-test">diamonddrillgeo.com/post/o-que-e-spt-standard-penetration-test</a></li>
+<li>Sondasol (s.d.): <a href="https://sondasol.com/servico/prospecao-geotecnica/">sondasol.com/servico/prospecao-geotecnica</a></li>
+</ul>
+</div>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var L=[
+{z:"1,5",n:"Areia",t:"a",col:"#d8bd7a",b:[3,3,4],d:"Areia média, acastanhada."},
+{z:"3,0",n:"Argila",t:"c",col:"#a9674a",b:[3,4,5],d:"Argila avermelhada, plástica."},
+{z:"4,5",n:"Areia",t:"a",col:"#b99a5c",b:[9,13,16],d:"Areia grossa, amarelada, saturada."},
+{z:"6,0",n:"Solo residual granítico (arenoso)",t:"a",col:"#8d8a82",b:[24,34,45],d:"Solo granítico muito compacto, cinzento."}];
+var TA=[[4,"≤ 4","Solta"],[8,"5 a 8","Pouco compacta"],[18,"9 a 18","Medianamente compacta"],[40,"19 a 40","Compacta"],[1e9,"> 40","Muito compacta"]];
+var TC=[[2,"≤ 2","Muito mole"],[5,"3 a 5","Mole"],[10,"6 a 10","Média"],[19,"11 a 19","Rija"],[1e9,"> 19","Dura"]];
+var cur=0,S,done={},timer;
+function cls(l,n){var T=l.t==="a"?TA:TC;for(var i=0;i<T.length;i++)if(n<=T[i][0])return i}
+function el(y){return 130+y*90}
+var h='';L.forEach(function(l,i){h+='<rect x="0" y="'+el(i)+'" width="340" height="90" fill="'+l.col+'"/><rect x="6" y="'+(el(i)+6)+'" width="86" height="40" rx="3" fill="var(--card)"/><text x="12" y="'+(el(i)+22)+'">'+l.z+' m</text><text x="12" y="'+(el(i)+39)+'">'+(i===3?"Granítico":l.n)+'</text>'});
+h+='<rect id="hole" x="150" y="130" width="40" fill="var(--card)" stroke="var(--ink)"/>';
+var wy=el(1)-8;
+h+='<line x1="0" x2="340" y1="'+wy+'" y2="'+wy+'" stroke="var(--water)" stroke-width="3" stroke-dasharray="9 5"/><rect x="226" y="'+(wy-24)+'" width="110" height="20" rx="3" fill="var(--card)"/><text x="232" y="'+(wy-10)+'">Nível freático</text>';
+h+='<line x1="0" x2="340" y1="130" y2="130" stroke="var(--ink)" stroke-width="3"/><text x="8" y="122">Superfície</text>';
+h+='<line id="rod" x1="170" x2="170" stroke="var(--ink)" stroke-width="4"/><rect id="anv" x="155" width="30" height="8" fill="var(--ink)"/><g id="ham"><rect x="146" width="48" height="30" rx="3" fill="#f2b705" stroke="#17263a"/><text x="170" y="20" text-anchor="middle" style="fill:#17263a;font-weight:600">63,5 kg</text></g><g id="smp"><rect x="160" width="20" height="44" fill="#8593a0" stroke="#17263a"/><path d="M160 44l10 10 10-10z" fill="#17263a"/></g><text x="204" y="30">Pilão (queda 76 cm)</text><text x="204" y="80">Batente e varas</text><g id="mk"></g>';
+$("sv").innerHTML=h;
+function draw(lift){
+var tip=el(cur)+14+S.pen/45*60, top=tip-54;
+var mk="";for(var j=0;j<4;j++){var y=el(cur)+14+j*20,on=S.total&&S.pen>=j*15;mk+='<line x1="128" x2="'+(on?192:150)+'" y1="'+y+'" y2="'+y+'" stroke="'+(on?"#f2b705":"var(--ink)")+'" stroke-width="'+(on?3:1.5)+'" stroke-dasharray="5 3"/><text x="125" y="'+(y+4)+'" text-anchor="end" style="font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:4px">'+j*15+(j===3?" cm":"")+'</text>'}
+$("mk").innerHTML=mk;
+$("hole").setAttribute("height",el(cur)+14-130);
+$("smp").setAttribute("transform","translate(0,"+top+")");
+var a=70+S.pen/45*60;
+$("anv").setAttribute("y",a);$("rod").setAttribute("y1",a);$("rod").setAttribute("y2",top);
+$("ham").setAttribute("transform","translate(0,"+(a-30-(lift?34:0))+")");
+for(var i=0;i<3;i++){$("c"+i).textContent=S.c[i];$("d"+i).className=S.run&&S.i===i?"on":""}
+var g=$("go");g.textContent=S.end?"Ensaio concluído":S.run?"Pausar":(S.total?"Continuar":"Iniciar ensaio");g.disabled=S.end;
+var l=L[cur];
+$("st").textContent=l.z+" m, "+l.n.toLowerCase()+". "+(S.end?(S.nega?"Nega: ensaio interrompido.":"45 cm cravados."):S.run?"A cravar o amostrador.":S.total?"Em pausa.":"Pronto a iniciar.");
+amostra();
+}
+function amostra(){
+var w=S.end?S.pen/45*280:0,l=L[cur];
+$("am").innerHTML='<rect x="30" y="14" width="280" height="34" fill="none" stroke="var(--ink)" stroke-width="2"/><rect x="30" y="16" width="'+w+'" height="30" fill="'+l.col+'"/><path d="M310 14l24 10v14l-24 10z" fill="var(--mute)"/>';
+$("amt").textContent=S.end?l.d+" Amostra amolgada de um amostrador bipartido.":"A amostra aparece quando o ensaio terminar.";
+}
+function n60(n){return Math.round(n*$("er").value/60)}
+function result(){
+var l=L[cur];
+if(!S.end){$("res").textContent="N = ?";$("why").textContent="O valor só aparece no fim do ensaio."}
+else if(S.nega){var cm=Math.round((S.pen-15)*10)/10,t=String(cm).replace(".",",");$("res").textContent="Nega: 60 pancadas para "+t+" cm";$("why").textContent="Os 30 cm não foram atingidos. Regista-se a penetração obtida, sem calcular N60."}
+else{var n=S.c[1]+S.c[2];$("res").textContent="N = "+n+", N60 = "+n60(n);$("why").textContent="N = "+S.c[1]+" + "+S.c[2]+". O primeiro intervalo não conta."}
+}
+function book(){
+$("log").innerHTML=L.map(function(l,i){var r=done[i],a=["não ensaiado","","",""];
+if(r){var n=r.c[1]+r.c[2],k=cls(l,n),T=l.t==="a"?TA:TC;
+a=[r.c.join(" / "),r.nega?"Nega (60 em "+String(Math.round((r.pen-15)*10)/10).replace(".",",")+" cm)":n,r.nega?"não se calcula":n60(n),r.nega?"Muito compacta":T[k][2]]}
+return "<tr"+(i===cur?' class="hit"':"")+"><td>"+l.z+"</td><td>"+l.n+"</td><td>"+a[0]+"</td><td>"+a[1]+"</td><td>"+a[2]+"</td><td>"+a[3]+"</td></tr>"}).join("");
+var r=done[cur];
+[["ta",TA,"a"],["tc",TC,"c"]].forEach(function(x){var k=r&&L[cur].t===x[2]?(r.nega?4:cls(L[cur],r.c[1]+r.c[2])):-1;
+$(x[0]).innerHTML=x[1].map(function(q,i){return "<tr"+(i===k?' class="hit"':"")+"><td>"+q[1]+"</td><td>"+q[2]+"</td></tr>"}).join("")});
+}
+function reset(){
+clearTimeout(timer);
+var need=L[cur].b.map(function(b){return Math.max(2,Math.round(b*(.9+.2*Math.random())))});
+S={need:need,c:[0,0,0],i:0,pen:0,total:0,run:false,end:false,nega:false};
+delete done[cur];draw();result();book();
+}
+function blow(){
+if(!S.run)return;var d=+$("sp").value;draw(true);
+timer=setTimeout(function(){
+S.c[S.i]++;S.total++;S.pen=15*S.i+15*S.c[S.i]/S.need[S.i];
+var full=S.c[S.i]>=S.need[S.i];
+if(S.i>0&&S.c[1]+S.c[2]>=60&&!(S.i===2&&full))S.nega=true;
+if(S.nega||(S.i===2&&full)){S.end=true;S.run=false;done[cur]=S;draw();result();book();return}
+if(full)S.i++;
+draw();timer=setTimeout(blow,300/d);
+},450/d);
+}
+L.forEach(function(l,i){var b=document.createElement("button");b.type="button";b.textContent=l.z+" m";b.onclick=function(){
+clearTimeout(timer);if(S&&!S.end)delete done[cur];cur=i;
+document.querySelectorAll("#depths button").forEach(function(x,j){x.setAttribute("aria-pressed",j===i)});
+if(done[i]){S=done[i];draw();result();book()}else reset()};$("depths").appendChild(b)});
+$("go").onclick=function(){S.run=!S.run;clearTimeout(timer);draw();if(S.run)blow()};
+$("rs").onclick=reset;
+$("er").oninput=function(){$("erv").textContent=this.value+"%";result();book()};
+$("depths").children[0].click();
+})();
+</script>
+</body>
+</html>
